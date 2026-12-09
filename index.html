@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLIC Job Offer Evaluator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+    .rating-btn {
+      transition: all 0.15s ease;
+    }
+    .rating-btn:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          F
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">FLIC Job Offer Evaluator</h1>
+          <p class="text-xs text-slate-500">Compare career options across Fun, Lucrative, Interesting &amp; Convenient</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggleGuideBtn" onclick="toggleGuide()" class="px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="toggleGuideText">Hide Guide</span>
+        </button>
+        <button onclick="copySummary()" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+          Copy Summary
+        </button>
+        <button onclick="downloadChartPNG()" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export PNG
+        </button>
+        <button onclick="copyShareLink()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+          Copy Shareable Link
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-opacity">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- CX Onboarding / Entry Banner -->
+    <section id="cxGuideBanner" class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-indigo-700/50">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-xs font-medium">
+            Career Decision Helper
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+            Considering several career options or job offers and don't know which to choose?
+          </h2>
+          <p class="text-sm text-indigo-100/90 leading-relaxed">
+            Not every factor matters equally. Evaluate your criteria, weight what is most important to you right now, and get a side-by-side comparison chart with pros, cons, and a weighted score for each option.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+          <button onclick="startFresh()" class="w-full sm:w-auto px-4 py-2.5 bg-white text-indigo-900 font-semibold text-xs sm:text-sm rounded-xl hover:bg-indigo-50 shadow-sm transition flex items-center justify-center gap-2">
+            <span>Start Fresh with My Offers</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+          <button onclick="loadSampleData()" class="w-full sm:w-auto px-3.5 py-2.5 bg-indigo-700/60 text-indigo-100 hover:bg-indigo-700 border border-indigo-500/40 font-medium text-xs sm:text-sm rounded-xl transition">
+            Load Example Offers
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Step Visual Journey -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-indigo-700/60">
+        <a href="#step-offers" class="group bg-white/10 hover:bg-white/15 rounded-xl p-3.5 transition border border-white/10">
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <span class="font-semibold text-sm text-white">Put Offers In</span>
+          </div>
+          <p class="text-xs text-indigo-200 leading-relaxed">Add the job offers or career paths you're weighing up.</p>
+        </a>
+
+        <a href="#step-criteria" class="group bg-white/10 hover:bg-white/15 rounded-xl p-3.5 transition border border-white/10">
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">2</span>
+            <span class="font-semibold text-sm text-white">Set Criteria (FLIC)</span>
+          </div>
+          <p class="text-xs text-indigo-200 leading-relaxed">Start with Fun, Lucrative, Interesting &amp; Convenient—or add your own.</p>
+        </a>
+
+        <a href="#step-criteria" class="group bg-white/10 hover:bg-white/15 rounded-xl p-3.5 transition border border-white/10">
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">3</span>
+            <span class="font-semibold text-sm text-white">Weight Importance</span>
+          </div>
+          <p class="text-xs text-indigo-200 leading-relaxed">Slide each factor from 1–10 based on what matters most to you.</p>
+        </a>
+
+        <a href="#step-offers" class="group bg-white/10 hover:bg-white/15 rounded-xl p-3.5 transition border border-white/10">
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">4</span>
+            <span class="font-semibold text-sm text-white">Rate &amp; Compare</span>
+          </div>
+          <p class="text-xs text-indigo-200 leading-relaxed">Score each offer 1–5 per factor to reveal your top match.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Primary Output Section: Line Chart + Weighted Scorecard + Verdict -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Your Comparison Output</span>
+          <h2 class="text-base font-bold text-slate-900">Offer Profile &amp; Weighted Score</h2>
+          <p class="text-xs text-slate-500">Each line shows how an offer performs across your criteria (1–5), alongside its weighted score and pros/cons</p>
+        </div>
+        <div id="sampleBadge" class="hidden px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+          Viewing sample data — edit below or click "Start Fresh"
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Line Chart -->
+        <div class="lg:col-span-8 h-72 sm:h-80 relative">
+          <canvas id="offerChart"></canvas>
+        </div>
+
+        <!-- Weighted Average Scorecard -->
+        <div class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-200 pt-5 lg:pt-0 lg:pl-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Weighted Average (Out of 5.00)</h3>
+              <span class="text-[11px] text-slate-400">Ranked</span>
+            </div>
+            <div id="scorecardList" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Formula: &Sigma;(Rating &times; Weight) / &Sigma;Weight</span>
+            <span id="totalWeightBadge" class="font-medium text-slate-700">Total weight: 28</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision Verdict & Gut-Check Reflection -->
+      <div id="decisionVerdictBox" class="mt-6 pt-5 border-t border-slate-200">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Bottom Workspace: Left = Step 2 & 3 Criteria & Weights | Right = Step 1 & 4 Offers & Ratings -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Step 2 & 3: Criteria & Weighting -->
+      <section id="step-criteria" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between scroll-mt-20">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="text-base font-bold text-slate-900">Criteria &amp; Importance Weights</h2>
+            </div>
+            <button onclick="resetToFLIC()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
+              Reset to FLIC
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">
+            <strong class="text-slate-700">Step 2 &amp; 3:</strong> Customize your criteria (FLIC by default) and slide each weight from 1–10 based on what matters most to you.
+          </p>
+
+          <div id="criteriaList" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Add Custom Criterion -->
+          <form onsubmit="addCriterion(event)" class="mt-4 pt-4 border-t border-slate-100 flex gap-2">
+            <input
+              type="text"
+              id="newCriterionInput"
+              placeholder="Add custom factor (e.g. Growth, Remote)..."
+              maxlength="24"
+              class="flex-1 text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+            <button type="submit" class="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition shrink-0">
+              + Add Factor
+            </button>
+          </form>
+        </div>
+
+        <div class="mt-5 p-3.5 bg-slate-50 rounded-xl border border-slate-200/70 text-xs text-slate-600 space-y-1">
+          <div class="font-semibold text-slate-800">What is FLIC?</div>
+          <p><span class="font-semibold text-indigo-600">F</span>un (team, culture, daily enjoyment) &bull; <span class="font-semibold text-indigo-600">L</span>ucrative (pay, equity, benefits) &bull; <span class="font-semibold text-indigo-600">I</span>nteresting (mission, growth, challenge) &bull; <span class="font-semibold text-indigo-600">C</span>onvenient (commute, flexibility, balance)</p>
+        </div>
+      </section>
+
+      <!-- Step 1 & 4: Job Offers & 1-5 Ratings -->
+      <section id="step-offers" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-base font-bold text-slate-900">Your Offers &amp; 1–5 Ratings</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="startFresh()" class="text-xs font-medium text-slate-500 hover:text-slate-800">
+              Clear All
+            </button>
+            <button onclick="addOffer()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+              + Add Offer
+            </button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          <strong class="text-slate-700">Step 1 &amp; 4:</strong> Name each offer (click the colored dot to change its chart line color), then rate each factor from <strong class="text-slate-700">1</strong> (Poor) to <strong class="text-slate-700">5</strong> (Exceptional).
+        </p>
+
+        <div id="offersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const PALETTE = [
+      '#4f46e5', // Indigo
+      '#0d9488', // Teal
+      '#e11d48', // Rose
+      '#d97706', // Amber
+      '#7c3aed', // Violet
+      '#0284c7', // Sky
+      '#16a34a', // Green
+      '#ea580c'  // Orange
+    ];
+
+    const DEFAULT_CRITERIA = [
+      { id: 'c_fun', name: 'Fun', desc: 'Team vibe, culture & day-to-day enjoyment', weight: 7 },
+      { id: 'c_luc', name: 'Lucrative', desc: 'Base salary, bonus, equity & perks', weight: 8 },
+      { id: 'c_int', name: 'Interesting', desc: 'Problem space, learning & career growth', weight: 8 },
+      { id: 'c_con', name: 'Convenient', desc: 'Commute, remote flexibility & work-life balance', weight: 6 }
+    ];
+
+    const SAMPLE_OFFERS = [
+      {
+        id: 'o_1',
+        name: 'Series B AI Startup',
+        color: PALETTE[0],
+        ratings: { c_fun: 5, c_luc: 3, c_int: 5, c_con: 3 }
+      },
+      {
+        id: 'o_2',
+        name: 'Global Tech Corp',
+        color: PALETTE[1],
+        ratings: { c_fun: 3, c_luc: 5, c_int: 3, c_con: 4 }
+      },
+      {
+        id: 'o_3',
+        name: 'Remote Design Studio',
+        color: PALETTE[2],
+        ratings: { c_fun: 4, c_luc: 3, c_int: 4, c_con: 5 }
+      }
+    ];
+
+    let state = {
+      criteria: JSON.parse(JSON.stringify(DEFAULT_CRITERIA)),
+      offers: JSON.parse(JSON.stringify(SAMPLE_OFFERS)),
+      isSample: true
+    };
+
+    let chartInstance = null;
+    let guideVisible = true;
+
+    function toggleGuide() {
+      guideVisible = !guideVisible;
+      const banner = document.getElementById('cxGuideBanner');
+      const btnText = document.getElementById('toggleGuideText');
+      if (guideVisible) {
+        banner.classList.remove('hidden');
+        btnText.textContent = 'Hide Guide';
+      } else {
+        banner.classList.add('hidden');
+        btnText.textContent = 'How It Works';
+      }
+    }
+
+    // Load from URL hash if shared link was opened
+    function loadFromURL() {
+      try {
+        const hash = window.location.hash;
+        if (hash && hash.startsWith('#data=')) {
+          const encoded = hash.slice(6);
+          const jsonStr = decodeURIComponent(escape(atob(encoded)));
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && Array.isArray(parsed.criteria) && Array.isArray(parsed.offers) && parsed.criteria.length > 0 && parsed.offers.length > 0) {
+            state.criteria = parsed.criteria;
+            state.offers = parsed.offers;
+            state.isSample = false;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not parse shared state from URL:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function calculateWeightedScore(offer) {
+      let totalWeight = 0;
+      let weightedSum = 0;
+      state.criteria.forEach(c => {
+        const w = Number(c.weight) || 0;
+        const r = Number(offer.ratings[c.id]) || 3;
+        weightedSum += r * w;
+        totalWeight += w;
+      });
+      if (totalWeight === 0) return 0;
+      return weightedSum / totalWeight;
+    }
+
+    function getOfferProsAndCons(offer) {
+      if (state.criteria.length === 0) return { pros: [], cons: [] };
+      const scored = state.criteria.map(c => ({
+        name: c.name,
+        rating: Number(offer.ratings[c.id]) || 3,
+        weight: Number(c.weight) || 0
+      }));
+      const sortedHigh = [...scored].sort((a, b) => (b.rating - a.rating) || (b.weight - a.weight));
+      const sortedLow = [...scored].sort((a, b) => (a.rating - b.rating) || (b.weight - a.weight));
+
+      const topPro = sortedHigh[0];
+      const topCon = sortedLow[0];
+      return {
+        proText: `${topPro.name} (${topPro.rating}/5)`,
+        conText: topCon.rating < topPro.rating ? `${topCon.name} (${topCon.rating}/5)` : null
+      };
+    }
+
+    function renderCriteria() {
+      const container = document.getElementById('criteriaList');
+      const totalWeight = state.criteria.reduce((sum, c) => sum + (Number(c.weight) || 0), 0);
+      document.getElementById('totalWeightBadge').textContent = `Total weight: ${totalWeight}`;
+
+      container.innerHTML = state.criteria.map((c, idx) => {
+        const pct = totalWeight > 0 ? Math.round((c.weight / totalWeight) * 100) : 0;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <input
+                  type="text"
+                  value="${escapeHtml(c.name)}"
+                  onchange="renameCriterion('${c.id}', this.value)"
+                  aria-label="Criterion name"
+                  class="font-semibold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none px-0.5 w-full max-w-[160px]"
+                />
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">
+                  ${pct}% share
+                </span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-bold text-slate-700 w-12 text-right">${c.weight}/10</span>
+                ${state.criteria.length > 1 ? `
+                  <button onclick="removeCriterion('${c.id}')" title="Remove criterion" class="text-slate-400 hover:text-rose-600 transition p-0.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+            ${c.desc ? `<p class="text-[11px] text-slate-500 mb-2">${escapeHtml(c.desc)}</p>` : '<div class="mb-1.5"></div>'}
+            <input
+              type="range"
+              min="1"
+              max="10"
+              value="${c.weight}"
+              oninput="updateWeight('${c.id}', this.value)"
+              class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer"
+            />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOffers() {
+      const container = document.getElementById('offersGrid');
+      container.innerHTML = state.offers.map((offer, idx) => {
+        const score = calculateWeightedScore(offer);
+        return `
+          <div class="rounded-xl border border-slate-200 p-4 bg-white shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                  <button
+                    onclick="cycleOfferColor('${offer.id}')"
+                    title="Click to change line color"
+                    class="w-4 h-4 rounded-full shrink-0 ring-2 ring-offset-1 ring-slate-200 cursor-pointer"
+                    style="background-color: ${offer.color}"
+                  ></button>
+                  <input
+                    type="text"
+                    value="${escapeHtml(offer.name)}"
+                    onchange="renameOffer('${offer.id}', this.value)"
+                    placeholder="Offer name..."
+                    class="font-bold text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full"
+                  />
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
+                    ${score.toFixed(2)}
+                  </span>
+                  ${state.offers.length > 1 ? `
+                    <button onclick="removeOffer('${offer.id}')" title="Delete offer" class="text-slate-400 hover:text-rose-600 transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                ${state.criteria.map(c => {
+                  const currentVal = Number(offer.ratings[c.id]) || 3;
+                  return `
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-medium text-slate-700 truncate" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${[1, 2, 3, 4, 5].map(num => {
+                          const active = currentVal === num;
+                          return `
+                            <button
+                              type="button"
+                              onclick="setRating('${offer.id}', '${c.id}', ${num})"
+                              style="${active ? `background-color: ${offer.color}; border-color: ${offer.color}; color: #fff;` : ''}"
+                              class="rating-btn w-7 h-7 rounded-lg text-xs font-semibold border ${active ? 'shadow-xs' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}"
+                            >
+                              ${num}
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScorecardAndVerdict() {
+      const container = document.getElementById('scorecardList');
+      const verdictBox = document.getElementById('decisionVerdictBox');
+      const sampleBadge = document.getElementById('sampleBadge');
+
+      if (state.isSample) {
+        sampleBadge.classList.remove('hidden');
+      } else {
+        sampleBadge.classList.add('hidden');
+      }
+
+      const scoredOffers = state.offers.map(o => ({
+        ...o,
+        score: calculateWeightedScore(o),
+        prosCons: getOfferProsAndCons(o)
+      })).sort((a, b) => b.score - a.score);
+
+      const topScore = scoredOffers.length > 0 ? scoredOffers[0].score : 0;
+
+      container.innerHTML = scoredOffers.map((offer, idx) => {
+        const pct = (offer.score / 5) * 100;
+        const isLeader = idx === 0 && scoredOffers.length > 1 && offer.score > (scoredOffers[1]?.score || 0);
+        return `
+          <div class="p-3 rounded-xl border ${isLeader ? 'border-indigo-200 bg-indigo-50/40' : 'border-slate-100 bg-slate-50/70'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${offer.color}"></span>
+                <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(offer.name)}</span>
+                ${isLeader ? `<span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-indigo-600 text-white shrink-0">Top Pick</span>` : ''}
+              </div>
+              <span class="text-base font-bold text-slate-900 tabular-nums shrink-0">${offer.score.toFixed(2)}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mb-2">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${offer.color}"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span class="text-emerald-700 font-medium">+ Pro: ${escapeHtml(offer.prosCons.proText)}</span>
+              ${offer.prosCons.conText ? `<span class="text-rose-600 font-medium">&minus; Con: ${escapeHtml(offer.prosCons.conText)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Personalized Decision Verdict Sentence
+      if (scoredOffers.length === 0) {
+        verdictBox.innerHTML = '';
+        return;
+      }
+
+      const winner = scoredOffers[0];
+      const runnerUp = scoredOffers.length > 1 ? scoredOffers[1] : null;
+      const isTie = runnerUp && Math.abs(winner.score - runnerUp.score) < 0.005;
+
+      let sentenceHtml = '';
+      if (!runnerUp) {
+        sentenceHtml = `Based on what you put in, <strong class="text-slate-900">${escapeHtml(winner.name)}</strong> scores <strong class="text-indigo-700">${winner.score.toFixed(2)} / 5.00</strong>. Add another offer below to compare them side by side, then sleep on it and see how you feel if you accepted it.`;
+      } else if (isTie) {
+        sentenceHtml = `Based on what you put in, <strong class="text-slate-900">${escapeHtml(winner.name)}</strong> and <strong class="text-slate-900">${escapeHtml(runnerUp.name)}</strong> are tied at the top (<strong class="text-indigo-700">${winner.score.toFixed(2)} / 5.00</strong>). Sleep on it and see how you feel if you accepted either one.`;
+      } else {
+        sentenceHtml = `Based on what you put in, you should go for <strong class="text-indigo-700 underline decoration-indigo-300 underline-offset-2">${escapeHtml(winner.name)}</strong> because it has the highest score (<strong class="text-slate-900">${winner.score.toFixed(2)}</strong>). Your next highest is <strong class="text-slate-900">${escapeHtml(runnerUp.name)}</strong> (${runnerUp.score.toFixed(2)}). <em>Sleep on it and see how you feel if you accepted it.</em>`;
+      }
+
+      verdictBox.innerHTML = `
+        <div class="rounded-xl bg-gradient-to-r from-indigo-50 via-slate-50 to-emerald-50/60 border border-indigo-200/80 p-4 flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-0.5">Decision Gut-Check</div>
+            <p class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">${sentenceHtml}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('offerChart').getContext('2d');
+      const labels = state.criteria.map(c => `${c.name} (w:${c.weight})`);
+
+      const datasets = state.offers.map(offer => ({
+        label: offer.name,
+        data: state.criteria.map(c => Number(offer.ratings[c.id]) || 3),
+        borderColor: offer.color,
+        backgroundColor: offer.color + '20',
+        pointBackgroundColor: offer.color,
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        borderWidth: 3,
+        tension: 0.25,
+        fill: false
+      }));
+
+      if (chartInstance) {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets = datasets;
+        chartInstance.update();
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'start',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                padding: 16,
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#1e293b'
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: 'Inter', size: 13, weight: '600' },
+              bodyFont: { family: 'Inter', size: 12 },
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: function(context) {
+                  return ` ${context.dataset.label}: ${context.parsed.y} / 5`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 1,
+              max: 5,
+              ticks: {
+                stepSize: 1,
+                font: { family: 'Inter', size: 12, weight: '500' },
+                color: '#64748b',
+                callback: (val) => `${val}`
+              },
+              title: {
+                display: true,
+                text: 'Rating (1–5)',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                color: '#94a3b8'
+              },
+              grid: {
+                color: '#f1f5f9'
+              }
+            },
+            x: {
+              ticks: {
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#334155'
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      renderCriteria();
+      renderOffers();
+      renderScorecardAndVerdict();
+      renderChart();
+    }
+
+    // Actions
+    function updateWeight(criterionId, val) {
+      const c = state.criteria.find(x => x.id === criterionId);
+      if (c) {
+        c.weight = Number(val);
+        renderCriteria();
+        renderOffers();
+        renderScorecardAndVerdict();
+        renderChart();
+      }
+    }
+
+    function renameCriterion(criterionId, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      const c = state.criteria.find(x => x.id === criterionId);
+      if (c) {
+        c.name = trimmed;
+        renderCriteria();
+        renderOffers();
+        renderScorecardAndVerdict();
+        renderChart();
+      }
+    }
+
+    function addCriterion(e) {
+      e.preventDefault();
+      const input = document.getElementById('newCriterionInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const id = 'c_' + Date.now();
+      state.criteria.push({ id, name, desc: '', weight: 5 });
+      state.offers.forEach(o => {
+        o.ratings[id] = 3;
+      });
+      input.value = '';
+      renderAll();
+      showToast(`Added "${name}" criterion`);
+    }
+
+    function removeCriterion(criterionId) {
+      if (state.criteria.length <= 1) return;
+      state.criteria = state.criteria.filter(c => c.id !== criterionId);
+      state.offers.forEach(o => {
+        delete o.ratings[criterionId];
+      });
+      renderAll();
+    }
+
+    function resetToFLIC() {
+      state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+      state.offers.forEach(o => {
+        const nextRatings = {};
+        state.criteria.forEach(c => {
+          nextRatings[c.id] = o.ratings[c.id] || 3;
+        });
+        o.ratings = nextRatings;
+      });
+      renderAll();
+      showToast('Criteria reset to FLIC defaults');
+    }
+
+    function setRating(offerId, criterionId, value) {
+      const offer = state.offers.find(o => o.id === offerId);
+      if (offer) {
+        offer.ratings[criterionId] = value;
+        state.isSample = false;
+        renderOffers();
+        renderScorecardAndVerdict();
+        renderChart();
+      }
+    }
+
+    function renameOffer(offerId, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      const offer = state.offers.find(o => o.id === offerId);
+      if (offer) {
+        offer.name = trimmed;
+        state.isSample = false;
+        renderScorecardAndVerdict();
+        renderChart();
+      }
+    }
+
+    function cycleOfferColor(offerId) {
+      const offer = state.offers.find(o => o.id === offerId);
+      if (offer) {
+        const currIdx = PALETTE.indexOf(offer.color);
+        offer.color = PALETTE[(currIdx + 1) % PALETTE.length];
+        renderOffers();
+        renderScorecardAndVerdict();
+        renderChart();
+      }
+    }
+
+    function addOffer() {
+      const nextNum = state.offers.length + 1;
+      const usedColors = new Set(state.offers.map(o => o.color));
+      const availableColor = PALETTE.find(c => !usedColors.has(c)) || PALETTE[nextNum % PALETTE.length];
+      const ratings = {};
+      state.criteria.forEach(c => { ratings[c.id] = 3; });
+
+      state.offers.push({
+        id: 'o_' + Date.now(),
+        name: `Offer ${nextNum}`,
+        color: availableColor,
+        ratings
+      });
+      state.isSample = false;
+      renderAll();
+      showToast(`Added Offer ${nextNum}`);
+    }
+
+    function removeOffer(offerId) {
+      if (state.offers.length <= 1) return;
+      state.offers = state.offers.filter(o => o.id !== offerId);
+      state.isSample = false;
+      renderAll();
+    }
+
+    function startFresh() {
+      const ratingsA = {};
+      const ratingsB = {};
+      state.criteria.forEach(c => {
+        ratingsA[c.id] = 3;
+        ratingsB[c.id] = 3;
+      });
+      state.offers = [
+        { id: 'o_' + Date.now() + '_1', name: 'Offer A', color: PALETTE[0], ratings: ratingsA },
+        { id: 'o_' + Date.now() + '_2', name: 'Offer B', color: PALETTE[1], ratings: ratingsB }
+      ];
+      state.isSample = false;
+      renderAll();
+      showToast('Started fresh with Offer A & Offer B');
+      document.getElementById('step-offers').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function loadSampleData() {
+      state.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+      state.offers = JSON.parse(JSON.stringify(SAMPLE_OFFERS));
+      state.isSample = true;
+      renderAll();
+      showToast('Loaded example offers');
+    }
+
+    function copyShareLink() {
+      try {
+        const payload = JSON.stringify({ criteria: state.criteria, offers: state.offers });
+        const encoded = btoa(unescape(encodeURIComponent(payload)));
+        const shareUrl = `${window.location.origin}${window.location.pathname}#data=${encoded}`;
+        window.history.replaceState(null, '', `#data=${encoded}`);
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          showToast('Shareable link copied! Anyone with this link sees your chart.');
+        }).catch(() => {
+          prompt('Copy this shareable link:', shareUrl);
+        });
+      } catch (e) {
+        showToast('Could not generate link');
+      }
+    }
+
+    function copySummary() {
+      const scored = state.offers.map(o => ({
+        ...o,
+        score: calculateWeightedScore(o),
+        prosCons: getOfferProsAndCons(o)
+      })).sort((a, b) => b.score - a.score);
+
+      const winner = scored[0];
+      const runnerUp = scored[1];
+
+      const lines = [
+        'FLIC Job Offer Evaluation Summary',
+        '==================================',
+        'Criteria & Weights (1-10): ' + state.criteria.map(c => `${c.name} (${c.weight})`).join(', '),
+        '',
+        'Ranked Offers (Weighted Average out of 5.00):',
+        ...scored.map((o, i) => `${i + 1}. ${o.name}: ${o.score.toFixed(2)} / 5.00 — [Top Pro: ${o.prosCons.proText}${o.prosCons.conText ? ` | Con: ${o.prosCons.conText}` : ''}]`),
+        '',
+        runnerUp
+          ? `Decision Gut-Check: Based on what you put in, you should go for ${winner.name} because it has the highest score (${winner.score.toFixed(2)}). Your next highest is ${runnerUp.name} (${runnerUp.score.toFixed(2)}). Sleep on it and see how you feel if you accepted it.`
+          : `Decision Gut-Check: ${winner.name} scores ${winner.score.toFixed(2)} / 5.00.`
+      ];
+      navigator.clipboard.writeText(lines.join('
+')).then(() => {
+        showToast('Score summary copied to clipboard!');
+      });
+    }
+
+    function downloadChartPNG() {
+      if (!chartInstance) return;
+      const link = document.createElement('a');
+      link.download = 'flic-job-offer-comparison.png';
+      link.href = chartInstance.toBase64Image('image/png', 1);
+      link.click();
+      showToast('Chart downloaded as PNG');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Initialize
+    loadFromURL();
+    renderAll();
+  </script>
+</body>
+</html>
